@@ -548,6 +548,58 @@
     .progress-item.done { color: var(--brand-green-dark); background: var(--brand-green-soft); }
     .progress-item.error { color: var(--danger); background: var(--danger-soft); }
 
+    .compile-progress-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+    }
+    .compile-progress-box.show { display: block; }
+    .compile-progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brand-slate);
+      flex-wrap: wrap;
+    }
+    .compile-progress-pct {
+      color: var(--brand-green-dark);
+      font-variant-numeric: tabular-nums;
+    }
+    .compile-bar-track {
+      width: 100%;
+      height: 12px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .compile-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--brand-green-light), var(--brand-green));
+      border-radius: 999px;
+      transition: width 0.45s ease, background 0.2s ease;
+    }
+    .compile-bar-fill.error {
+      background: var(--danger);
+    }
+    .compile-progress-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
     .checkbox-inline {
       display: flex;
       align-items: center;
@@ -707,6 +759,20 @@
           </svg>
           <span id="btnPublicarTexto">ENVIAR .INO, COMPILAR E PUBLICAR</span>
         </button>
+
+        <div id="compileProgressBox" class="compile-progress-box">
+          <div class="compile-progress-header">
+            <span id="compileProgressLabel">Preparando...</span>
+            <span id="compileProgressPct" class="compile-progress-pct">0% &bull; Faltam 100%</span>
+          </div>
+          <div class="compile-bar-track">
+            <div id="compileBarFill" class="compile-bar-fill"></div>
+          </div>
+          <div class="compile-progress-sub">
+            <span id="compileProgressDetail">Iniciando processo...</span>
+            <span id="compileElapsedTime">0s</span>
+          </div>
+        </div>
 
         <ul id="progressList" class="progress-list">
           <li id="step1" class="progress-item">1. Preparando arquivo</li>
@@ -1352,11 +1418,110 @@ jobs:
       return uint8ArrayToBase64(bytes);
     }
 
-    async function acompanharCompilacaoActions(repo, token, stepEl) {
-      const inicio = Date.now();
-      await new Promise(r => setTimeout(r, 3500));
+    function atualizarBarraProgresso(pct, label, detail, isError = false, elapsedMs = 0) {
+      const box = document.getElementById("compileProgressBox");
+      const fill = document.getElementById("compileBarFill");
+      const pctEl = document.getElementById("compileProgressPct");
+      const labelEl = document.getElementById("compileProgressLabel");
+      const detailEl = document.getElementById("compileProgressDetail");
+      const timeEl = document.getElementById("compileElapsedTime");
 
-      while (Date.now() - inicio < 300000) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      const restante = 100 - clamped;
+
+      box.classList.add("show");
+      fill.style.width = `${clamped}%`;
+      fill.classList.toggle("error", isError);
+
+      if (isError) {
+        pctEl.style.color = "var(--danger)";
+        pctEl.textContent = `${clamped}% • Falhou`;
+      } else {
+        pctEl.style.color = "var(--brand-green-dark)";
+        pctEl.textContent = restante === 0
+          ? "100% • Concluído!"
+          : `${clamped}% • Faltam ${restante}%`;
+      }
+
+      if (label) labelEl.textContent = label;
+      if (detail) detailEl.textContent = detail;
+      if (elapsedMs > 0) {
+        const segs = Math.floor(elapsedMs / 1000);
+        const min = Math.floor(segs / 60);
+        const rem = segs % 60;
+        timeEl.textContent = min > 0 ? `${min}m ${rem}s` : `${rem}s`;
+      } else {
+        timeEl.textContent = "0s";
+      }
+    }
+
+    function calcularProgressoSteps(steps, elapsedMs) {
+      if (!steps || !steps.length) {
+        const est = Math.min(35, 25 + Math.floor(elapsedMs / 2500));
+        return { pct: est, label: "Aguardando compilador na nuvem...", detail: "Iniciando máquina de compilação no GitHub Actions" };
+      }
+
+      const totalSteps = steps.length;
+      let completedCount = 0;
+      let activeStep = null;
+
+      for (const st of steps) {
+        if (st.status === "completed") completedCount++;
+        else if (st.status === "in_progress" && !activeStep) activeStep = st;
+      }
+
+      const stepName = activeStep ? activeStep.name : "";
+      const lower = stepName.toLowerCase();
+
+      if (lower.includes("compilar") && lower.includes(".bin")) {
+        const stepStart = activeStep.started_at ? new Date(activeStep.started_at).getTime() : Date.now();
+        const inCompileSec = Math.max(0, (Date.now() - stepStart) / 1000);
+        const compileBoost = Math.min(30, Math.floor((inCompileSec / 45) * 30));
+        return {
+          pct: 58 + compileBoost,
+          label: "Compilando SAG_IOT.ino para .bin...",
+          detail: `Etapa ${activeStep.number} de ${totalSteps}: ${stepName}`
+        };
+      }
+
+      if (lower.includes("version.json") || lower.includes("md5")) {
+        return {
+          pct: 94,
+          label: "Gerando version.json e calculando MD5...",
+          detail: `Etapa ${activeStep.number} de ${totalSteps}: ${stepName}`
+        };
+      }
+
+      if (lower.includes("core") || lower.includes("bibliotecas")) {
+        return {
+          pct: 46,
+          label: "Preparando Core ESP32 e bibliotecas...",
+          detail: `Etapa ${activeStep.number} de ${totalSteps}: ${stepName}`
+        };
+      }
+
+      if (lower.includes("arduino-cli")) {
+        return {
+          pct: 36,
+          label: "Preparando arduino-cli...",
+          detail: `Etapa ${activeStep.number} de ${totalSteps}: ${stepName}`
+        };
+      }
+
+      const basePct = 26 + Math.round((completedCount / totalSteps) * 65);
+      return {
+        pct: Math.min(92, basePct),
+        label: activeStep ? `${stepName}...` : "Processando compilação...",
+        detail: activeStep ? `Etapa ${activeStep.number} de ${totalSteps}` : `${completedCount} de ${totalSteps} etapas concluídas`
+      };
+    }
+
+    async function acompanharCompilacaoActions(repo, token, stepEl, inicioTotalMs) {
+      await new Promise(r => setTimeout(r, 3000));
+      let ultimoPct = 24;
+
+      while (Date.now() - inicioTotalMs < 300000) {
+        const elapsed = Date.now() - inicioTotalMs;
         const resp = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/build-ota.yml/runs?per_page=1`, {
           headers: {
             "Authorization": `Bearer ${token}`,
@@ -1371,21 +1536,45 @@ jobs:
             const link = `<a href="${run.html_url}" target="_blank" style="color:inherit;text-decoration:underline;">Ver log</a>`;
             if (run.status === "completed") {
               if (run.conclusion === "success") {
+                atualizarBarraProgresso(100, "Arquivo .bin compilado e publicado!", "version.json atualizado com sucesso", false, elapsed);
                 stepEl.className = "progress-item done";
                 stepEl.innerHTML = `<span>3. Compilação .ino &rarr; .bin concluída!</span> ${link}`;
                 return true;
               } else {
+                atualizarBarraProgresso(ultimoPct, "Erro na compilação do .bin", `Status: ${run.conclusion}`, true, elapsed);
                 stepEl.className = "progress-item error";
                 stepEl.innerHTML = `<span>3. Erro na compilação (${run.conclusion})</span> ${link}`;
                 throw new Error(`A compilação no GitHub Actions falhou (${run.conclusion}). Veja o log para detalhes.`);
               }
             } else {
+              let steps = [];
+              try {
+                const jobsResp = await fetch(`https://api.github.com/repos/${repo}/actions/runs/${run.id}/jobs`, {
+                  headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Accept": "application/vnd.github+json"
+                  }
+                });
+                if (jobsResp.ok) {
+                  const jobsData = await jobsResp.json();
+                  if (jobsData.jobs && jobsData.jobs[0] && jobsData.jobs[0].steps) {
+                    steps = jobsData.jobs[0].steps;
+                  }
+                }
+              } catch {}
+
+              const prog = calcularProgressoSteps(steps, elapsed);
+              ultimoPct = Math.max(ultimoPct, prog.pct);
+              atualizarBarraProgresso(ultimoPct, prog.label, prog.detail, false, elapsed);
+
               stepEl.className = "progress-item active";
-              stepEl.innerHTML = `<span>3. Compilando .ino na nuvem (${run.status})...</span> ${link}`;
+              stepEl.innerHTML = `<span>3. ${prog.label}</span> ${link}`;
             }
           }
+        } else {
+          atualizarBarraProgresso(ultimoPct, "Compilando .ino na nuvem...", "Aguardando resposta do GitHub Actions", false, elapsed);
         }
-        await new Promise(r => setTimeout(r, 5000));
+        await new Promise(r => setTimeout(r, 2500));
       }
       throw new Error("Tempo limite aguardando GitHub Actions. Acompanhe diretamente na aba Actions do repositório.");
     }
@@ -1430,6 +1619,7 @@ jobs:
         if (text) el.textContent = text;
       };
 
+      const inicioTotalMs = Date.now();
       progressList.classList.add("show");
       btn.disabled = true;
       document.getElementById("btnPublicarTexto").textContent = modoArquivo === "ino" ? "ENVIANDO E COMPILANDO..." : "PUBLICANDO FIRMWARE...";
@@ -1439,6 +1629,7 @@ jobs:
         const commitMsg = document.getElementById("commitMsgInput").value.trim() || `OTA: Atualiza firmware SAG IoT para v${versao}`;
 
         if (modoArquivo === "ino") {
+          atualizarBarraProgresso(5, "Preparando configuração...", "Salvando ota-config.json no GitHub", false, Date.now() - inicioTotalMs);
           setStep(step1, "active", "1. Salvando configuração de lançamento (ota-config.json)...");
           setStep(step2, "", "2. Enviando SAG_IOT.ino para o GitHub");
           setStep(step3, "", "3. Compilando .ino → .bin na nuvem");
@@ -1453,28 +1644,34 @@ jobs:
           await enviarArquivoGithub(repo, "firmware/ota-config.json", branch, token, utf8ToBase64(JSON.stringify(otaConfig, null, 2) + "\n"), `${commitMsg} (config)`);
           setStep(step1, "done", "1. Configuração salva (ota-config.json)");
 
+          atualizarBarraProgresso(14, "Enviando SAG_IOT.ino...", "Subindo código-fonte para o repositório", false, Date.now() - inicioTotalMs);
           setStep(step2, "active", "2. Enviando SAG_IOT.ino para firmware/SAG_IOT.ino...");
           await enviarArquivoGithub(repo, "firmware/SAG_IOT.ino", branch, token, uint8ArrayToBase64(arquivoBytes), commitMsg);
           setStep(step2, "done", "2. SAG_IOT.ino enviado com sucesso");
 
+          atualizarBarraProgresso(24, "Iniciando compilação na nuvem...", "Acionando GitHub Actions", false, Date.now() - inicioTotalMs);
           setStep(step3, "active", "3. Iniciando compilação no GitHub Actions...");
-          await acompanharCompilacaoActions(repo, token, step3);
+          await acompanharCompilacaoActions(repo, token, step3, inicioTotalMs);
 
           publishAlert.className = "alert ok show";
           publishAlert.innerHTML = `Compilado e publicado com sucesso! A versão <b>v${versao}</b> (${nomeArquivo}) já está disponível no GitHub OTA.`;
         } else {
+          atualizarBarraProgresso(20, "Validando .bin e MD5...", `MD5: ${arquivoMd5}`, false, Date.now() - inicioTotalMs);
           setStep(step1, "active", "1. Validando arquivo e hash MD5...");
           setStep(step2, "", "2. Enviando arquivo .bin para o GitHub");
           setStep(step3, "", "3. Atualizando version.json");
           setStep(step1, "done", `1. Arquivo validado (MD5: ${arquivoMd5})`);
 
+          atualizarBarraProgresso(50, `Enviando ${nomeArquivo}...`, `Subindo binário para ${repo}`, false, Date.now() - inicioTotalMs);
           setStep(step2, "active", `2. Enviando ${nomeArquivo} para ${repo}...`);
           await enviarArquivoGithub(repo, nomeArquivo, branch, token, uint8ArrayToBase64(arquivoBytes), `${commitMsg} (binário)`);
           setStep(step2, "done", `2. ${nomeArquivo} enviado com sucesso`);
 
+          atualizarBarraProgresso(85, `Atualizando ${manifestPath}...`, "Publicando manifesto OTA", false, Date.now() - inicioTotalMs);
           setStep(step3, "active", `3. Atualizando ${manifestPath}...`);
           await enviarArquivoGithub(repo, manifestPath, branch, token, utf8ToBase64(JSON.stringify(manifesto, null, 2) + "\n"), commitMsg);
           setStep(step3, "done", `3. ${manifestPath} atualizado para v${versao}`);
+          atualizarBarraProgresso(100, "Publicado com sucesso!", `${nomeArquivo} disponível para os SAGs`, false, Date.now() - inicioTotalMs);
 
           publishAlert.className = "alert ok show";
           publishAlert.innerHTML = `Publicado com sucesso! A versão <b>v${versao}</b> já está disponível no GitHub OTA para os equipamentos SAG.`;
@@ -1482,6 +1679,13 @@ jobs:
 
         await carregarManifestoAtual();
       } catch (err) {
+        atualizarBarraProgresso(
+          parseInt(document.getElementById("compileBarFill").style.width || "0", 10),
+          "Falha no processo",
+          err.message,
+          true,
+          Date.now() - inicioTotalMs
+        );
         publishAlert.className = "alert err show";
         publishAlert.textContent = `Erro: ${err.message}`;
         if (step2.classList.contains("active")) setStep(step2, "error", "2. Falha no envio");
