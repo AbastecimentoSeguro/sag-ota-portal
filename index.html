@@ -730,13 +730,16 @@
         <div class="field">
           <div class="switch-row">
             <div class="switch-info">
-              <strong>Forçar atualização automática (<code>forcar</code>)</strong>
-              <span>O ESP32 atualiza sozinho sem precisar de modo atualização (nunca interrompe um abastecimento em andamento)</span>
+              <strong>Forçar reinstalação (<code>forcar</code>)</strong>
+              <span>Use apenas para testes pontuais. Para atualizar sozinho 1 vez, basta aumentar a versão com esta opção desligada.</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="forcarCheck" onchange="atualizarPreview()" />
               <span class="slider"></span>
             </label>
+          </div>
+          <div id="forcarWarning" class="alert warn" style="margin-top:8px;">
+            Atenção: com <code>forcar</code> ligado, o ESP32 reinstala em loop contínuo até você desativar esta opção!
           </div>
         </div>
 
@@ -813,6 +816,11 @@
             <div class="lbl">MD5 Atual</div>
             <div id="liveMd5" class="val mono">—</div>
           </div>
+        </div>
+
+        <div id="liveForcarBanner" class="alert err" style="margin-top:12px;">
+          <div style="margin-bottom:8px;"><b>Loop ativo!</b> O modo <code>forcar: true</code> está ligado em produção, fazendo o ESP32 atualizar repetidamente.</div>
+          <button type="button" id="btnDesativarForcar" class="btn btn-secondary" style="width:100%; border-color:#FCA5A5; color:#B91C1C; background:#fff;" onclick="desativarForcarProducao()">Parar Loop (Desativar <code>forcar</code> agora)</button>
         </div>
       </section>
 
@@ -1253,10 +1261,13 @@ jobs:
       };
     }
 
+    let manifestoAtualProducao = null;
+
     async function carregarManifestoAtual() {
       const { repo, branch, manifestPath } = getRepoConfig();
       const pill = document.getElementById("repoStatusPill");
       const pillText = document.getElementById("repoStatusText");
+      const forcarBanner = document.getElementById("liveForcarBanner");
 
       try {
         const rawUrl = `https://raw.githubusercontent.com/${repo}/refs/heads/${branch}/${manifestPath}?t=${Date.now()}`;
@@ -1264,25 +1275,69 @@ jobs:
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
         const raiz = data.ota || data;
+        manifestoAtualProducao = raiz;
 
         const versao = raiz.versao || raiz.version || "—";
         const url = raiz.url || raiz.firmwareUrl || "—";
         const md5 = raiz.md5 || "—";
         const disp = raiz.dispositivos || raiz.devices;
         const alvoStr = Array.isArray(disp) && disp.length ? disp.join(", ") : "TODOS";
+        const forcarProd = !!(raiz.forcar || raiz.force);
 
         versaoAtualRepo = versao !== "—" ? versao : "";
         document.getElementById("liveVersao").textContent = versao !== "—" ? `v${versao}` : "—";
         document.getElementById("liveAlvo").textContent = alvoStr;
         document.getElementById("liveUrl").textContent = url;
         document.getElementById("liveMd5").textContent = md5;
+        forcarBanner.classList.toggle("show", forcarProd);
 
         pill.className = "repo-pill";
         pillText.textContent = `Servidor OTA • v${versao}`;
       } catch (err) {
+        manifestoAtualProducao = null;
+        forcarBanner.classList.remove("show");
         pill.className = "repo-pill offline";
         pillText.textContent = "Servidor OTA (sem versão publicada ainda)";
         document.getElementById("liveVersao").textContent = "Não encontrado";
+      }
+    }
+
+    async function desativarForcarProducao() {
+      const { repo, branch, manifestPath, token } = getRepoConfig();
+      const alertBox = document.getElementById("authAlert");
+      const btn = document.getElementById("btnDesativarForcar");
+      if (!token) {
+        alertBox.className = "alert err show";
+        alertBox.textContent = "Informe sua Chave de Acesso (Token) abaixo para desativar o loop.";
+        return;
+      }
+      if (!manifestoAtualProducao) return;
+
+      btn.disabled = true;
+      btn.textContent = "Desativando...";
+      try {
+        const novoManifesto = {
+          versao: manifestoAtualProducao.versao || manifestoAtualProducao.version || "",
+          url: manifestoAtualProducao.url || manifestoAtualProducao.firmwareUrl || "",
+          md5: manifestoAtualProducao.md5 || "",
+          forcar: false,
+          dispositivos: manifestoAtualProducao.dispositivos || manifestoAtualProducao.devices || ["TODOS"]
+        };
+        await enviarArquivoGithub(
+          repo,
+          manifestPath,
+          branch,
+          token,
+          utf8ToBase64(JSON.stringify(novoManifesto, null, 2) + "\n"),
+          `OTA: Desativa forcar para v${novoManifesto.versao}`
+        );
+        await carregarManifestoAtual();
+      } catch (err) {
+        alertBox.className = "alert err show";
+        alertBox.textContent = `Erro ao desativar forcar: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "Parar Loop (Desativar <code>forcar</code> agora)";
       }
     }
 
