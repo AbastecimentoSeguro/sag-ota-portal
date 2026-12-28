@@ -1,0 +1,1577 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Abastecimento Seguro • Central de Firmware OTA (SAG IoT)</title>
+  <style>
+    :root {
+      --brand-green: #009E60;
+      --brand-green-dark: #007A4B;
+      --brand-green-light: #00C476;
+      --brand-green-soft: #E6F7EF;
+      --brand-slate: #26323B;
+      --brand-slate-light: #475569;
+      --bg: #F3F6F5;
+      --surface: #FFFFFF;
+      --border: #DCE5E0;
+      --border-strong: #CBD5E1;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --warn: #D97706;
+      --warn-soft: #FFFBEB;
+      --radius: 16px;
+      --shadow: 0 4px 20px rgba(38, 50, 59, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 32px;
+      background: var(--border);
+    }
+
+    .brand-subtitle {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-subtitle strong {
+      font-size: 14.5px;
+      color: var(--brand-slate);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-subtitle span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .repo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--brand-green-soft);
+      color: var(--brand-green-dark);
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid #BCEAD3;
+    }
+
+    .repo-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--brand-green);
+      box-shadow: 0 0 0 3px rgba(0, 158, 96, 0.2);
+    }
+
+    .repo-pill.offline {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #FDE68A;
+    }
+    .repo-pill.offline .dot {
+      background: var(--warn);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 24px auto 48px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--brand-slate);
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--brand-green);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 520px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brand-slate);
+      margin-bottom: 6px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 13px;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      font-family: inherit;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--brand-green);
+      box-shadow: 0 0 0 3px rgba(0, 158, 96, 0.12);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .input-group input { flex: 1; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 15px;
+      background: linear-gradient(135deg, var(--brand-green), var(--brand-green-dark));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(0, 158, 96, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      background: #F8FAFC;
+      color: var(--brand-slate);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #F1F5F9;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--brand-green-dark);
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+    .btn-ghost:hover { background: var(--brand-green-soft); }
+
+    .dropzone {
+      border: 2px dashed #A7D7BE;
+      background: #F7FCFA;
+      border-radius: 14px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      position: relative;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--brand-green);
+      background: var(--brand-green-soft);
+    }
+
+    .dropzone.has-file {
+      border-style: solid;
+      border-color: var(--brand-green);
+      background: #F2FBF7;
+      padding: 18px 20px;
+      text-align: left;
+    }
+
+    .dropzone input[type="file"] {
+      display: none;
+    }
+
+    .dz-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 10px;
+      border-radius: 12px;
+      background: var(--brand-green-soft);
+      color: var(--brand-green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dz-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--brand-slate);
+      margin: 0 0 4px;
+    }
+
+    .dz-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .file-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .file-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .file-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--brand-green);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .file-badge.ino {
+      background: #0F766E;
+    }
+
+    .file-name {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--brand-slate);
+      word-break: break-all;
+    }
+
+    .file-details {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #F1F5F9;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--brand-slate);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .switch-info strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--brand-slate);
+    }
+
+    .switch-info span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #CBD5E1;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: var(--brand-green); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .alert {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 12px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.ok { background: var(--brand-green-soft); color: var(--brand-green-dark); border: 1px solid #BCEAD3; }
+    .alert.err { background: var(--danger-soft); color: var(--danger); border: 1px solid #FECACA; }
+    .alert.warn { background: var(--warn-soft); color: #B45309; border: 1px solid #FDE68A; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat-box .lbl {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .stat-box .val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--brand-slate);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .stat-box .val.green { color: var(--brand-green-dark); }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    pre.json-preview {
+      margin: 0;
+      background: #1E293B;
+      color: #E2E8F0;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.5;
+    }
+
+    .progress-list {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 0;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .progress-list.show { display: flex; }
+    .progress-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #F8FAFC;
+    }
+    .progress-item.active { color: var(--brand-slate); background: #EFF6FF; }
+    .progress-item.done { color: var(--brand-green-dark); background: var(--brand-green-soft); }
+    .progress-item.error { color: var(--danger); background: var(--danger-soft); }
+
+    .checkbox-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .checkbox-inline input { width: auto; accent-color: var(--brand-green); }
+
+    .advanced-toggle {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .workflow-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="data:image/png;base64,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" alt="Abastecimento Seguro" style="height:52px;width:auto;display:block;object-fit:contain;" />
+
+        <div class="brand-divider"></div>
+        <div class="brand-subtitle">
+          <strong>Central de Firmware OTA</strong>
+          <span>SAG IoT &bull; Envio Simplificado (.ino &rarr; .bin)</span>
+        </div>
+      </div>
+
+      <div id="repoStatusPill" class="repo-pill">
+        <span class="dot"></span>
+        <span id="repoStatusText">Conectando ao GitHub...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="col-stack">
+      <!-- Passo 1 -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="step-title"><span class="step-num">1</span> Enviar Código do Firmware</h2>
+        </div>
+
+        <div class="segmented" style="margin-bottom:14px;">
+          <button type="button" id="btnModoIno" class="active" onclick="setModoArquivo('ino')">Enviar .ino (Compila .bin automático)</button>
+          <button type="button" id="btnModoBin" onclick="setModoArquivo('bin')">Já tenho o .bin pronto</button>
+        </div>
+
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <input type="file" id="fileInput" accept=".ino" />
+          <div id="dzEmpty">
+            <div class="dz-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <p id="dzTitle" class="dz-title">Arraste o arquivo SAG_IOT.ino aqui ou clique para escolher</p>
+            <p id="dzSub" class="dz-sub">O próprio GitHub compila o .ino, gera o .bin, calcula o MD5 e atualiza o version.json</p>
+          </div>
+          <div id="dzFile" class="file-summary" style="display:none">
+            <div class="file-meta">
+              <div id="fileBadge" class="file-badge ino">.INO</div>
+              <div>
+                <div id="fileNameLabel" class="file-name">SAG_IOT.ino</div>
+                <div id="fileDetailsLabel" class="file-details">0 KB</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Trocar arquivo</button>
+          </div>
+        </div>
+        <div id="fileAlert" class="alert"></div>
+      </section>
+
+      <!-- Passo 2 -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="step-title"><span class="step-num">2</span> Configurar Lançamento</h2>
+        </div>
+
+        <div class="row-2 field">
+          <div>
+            <label for="versaoInput">Versão do Firmware</label>
+            <input type="text" id="versaoInput" placeholder="Ex: 1.8.4" oninput="atualizarPreview()" />
+            <div class="hint">Detectada de <code>VERSAO_FIRMWARE</code> quando você envia o <code>.ino</code></div>
+          </div>
+          <div>
+            <label for="nomeArquivoRepo">Nome do .bin gerado no GitHub</label>
+            <input type="text" id="nomeArquivoRepo" placeholder="Ex: SAG_IOT_v1.8.4.bin" oninput="atualizarPreview()" />
+            <div class="hint">Salvo na raiz do repositório</div>
+          </div>
+        </div>
+
+        <div id="campoFqbn" class="field">
+          <label for="fqbnSelect">Placa ESP32 para compilação</label>
+          <select id="fqbnSelect" onchange="atualizarPreview()">
+            <option value="esp32:esp32:esp32:PartitionScheme=min_spiffs">ESP32 Dev Module — Minimal SPIFFS (1.9MB APP com OTA) [Recomendado]</option>
+            <option value="esp32:esp32:esp32">ESP32 Dev Module — Padrão (1.2MB APP com OTA)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Equipamentos Alvo</label>
+          <div class="segmented">
+            <button type="button" id="btnTodos" class="active" onclick="setModoAlvo('todos')">Todos os SAGs</button>
+            <button type="button" id="btnEspecificos" onclick="setModoAlvo('especificos')">IDs Específicos</button>
+          </div>
+          <div id="boxEspecificos" style="display:none; margin-top:10px;">
+            <input type="text" id="dispositivosInput" placeholder="Ex: ESP32:AABBCCDDEEFF, ESP32:112233445566" oninput="atualizarPreview()" />
+            <div class="hint">Separe múltiplos IDs ou MACs por vírgula.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="switch-row">
+            <div class="switch-info">
+              <strong>Forçar atualização (<code>forcar</code>)</strong>
+              <span>Reinstala mesmo se o equipamento já estiver nessa versão</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="forcarCheck" onchange="atualizarPreview()" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="commitMsgInput">Mensagem do Commit (opcional)</label>
+          <input type="text" id="commitMsgInput" placeholder="Ex: Atualiza firmware SAG IoT para v1.8.4" />
+        </div>
+      </section>
+
+      <!-- Passo 3 -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="step-title"><span class="step-num">3</span> Compilar e Publicar OTA</h2>
+        </div>
+
+        <button type="button" id="btnPublicar" class="btn btn-primary" onclick="publicarFirmware()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5"/>
+            <polyline points="5 12 12 5 19 12"/>
+          </svg>
+          <span id="btnPublicarTexto">ENVIAR .INO, COMPILAR E PUBLICAR</span>
+        </button>
+
+        <ul id="progressList" class="progress-list">
+          <li id="step1" class="progress-item">1. Preparando arquivo</li>
+          <li id="step2" class="progress-item">2. Enviando para o GitHub</li>
+          <li id="step3" class="progress-item">3. Compilando .ino &rarr; .bin na nuvem</li>
+        </ul>
+
+        <div id="publishAlert" class="alert"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; flex-wrap:wrap; gap:8px;">
+          <span class="hint" style="margin:0">Os SAGs verificam o GitHub a cada 5 min (ou via tecla <b>2 + Cartão ADM</b>).</span>
+          <button type="button" class="btn btn-ghost" onclick="baixarVersionJson()">Baixar version.json</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-stack">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="step-title" style="font-size:15.5px;">Versão Atual em Produção</h2>
+          <button type="button" class="btn btn-ghost" onclick="carregarManifestoAtual()">Atualizar</button>
+        </div>
+
+        <div class="info-grid">
+          <div class="stat-box">
+            <div class="lbl">Versão Ativa</div>
+            <div id="liveVersao" class="val green">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Alvo</div>
+            <div id="liveAlvo" class="val">—</div>
+          </div>
+          <div class="stat-box" style="grid-column: span 2;">
+            <div class="lbl">Arquivo (.bin)</div>
+            <div id="liveUrl" class="val mono">—</div>
+          </div>
+          <div class="stat-box" style="grid-column: span 2;">
+            <div class="lbl">MD5 Atual</div>
+            <div id="liveMd5" class="val mono">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="step-title" style="font-size:15.5px;">Acesso ao GitHub</h2>
+        </div>
+
+        <div class="field">
+          <label for="tokenInput">GitHub Personal Access Token (PAT)</label>
+          <div class="input-group">
+            <input type="password" id="tokenInput" placeholder="ghp_... ou github_pat_..." oninput="salvarTokenSeMarcado()" />
+            <button type="button" class="btn btn-secondary" onclick="toggleTokenVisibilidade()" title="Mostrar/Ocultar">👁</button>
+          </div>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="lembrarToken" checked onchange="salvarTokenSeMarcado()" />
+            Lembrar token neste navegador
+          </label>
+          <div class="hint">Permissões no repo <code>AbastecimentoSeguro/sag-firmware</code>: <b>Contents (Read &amp; Write)</b> e <b>Actions (Read)</b>.</div>
+        </div>
+
+        <button type="button" class="btn btn-secondary" style="width:100%" onclick="testarConexaoGithub()">Testar Conexão com GitHub</button>
+        <div id="authAlert" class="alert"></div>
+
+        <div class="workflow-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong>Compilador na Nuvem (.ino &rarr; .bin)</strong>
+            <span id="workflowStatusBadge" class="hint" style="margin:0; font-weight:700;">Verificando...</span>
+          </div>
+          <p class="hint" style="margin:6px 0 8px;">Requer o arquivo <code>.github/workflows/build-ota.yml</code> no repositório (configurado 1 única vez).</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" style="flex:1; font-size:12px; padding:7px 10px;" onclick="instalarWorkflowNoGithub()">Instalar no GitHub</button>
+            <button type="button" class="btn btn-ghost" style="font-size:12px;" onclick="baixarWorkflowYml()">Baixar .yml</button>
+          </div>
+        </div>
+
+        <div class="advanced-toggle">
+          <button type="button" class="btn btn-ghost" style="padding-left:0" onclick="toggleAvancado()">&#9881; Configurações do Repositório</button>
+          <div id="boxAvancado" style="display:none; margin-top:10px;">
+            <div class="field">
+              <label for="repoInput">Repositório (owner/repo)</label>
+              <input type="text" id="repoInput" value="AbastecimentoSeguro/sag-firmware" onchange="carregarManifestoAtual()" />
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="branchInput">Branch</label>
+                <input type="text" id="branchInput" value="main" onchange="carregarManifestoAtual()" />
+              </div>
+              <div class="field">
+                <label for="manifestPathInput">Manifesto</label>
+                <input type="text" id="manifestPathInput" value="version.json" onchange="carregarManifestoAtual()" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="step-title" style="font-size:15.5px;">Pré-visualização do <code>version.json</code></h2>
+        </div>
+        <pre id="jsonPreview" class="json-preview">{}</pre>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let modoArquivo = "ino";
+    let arquivoSelecionado = null;
+    let arquivoBytes = null;
+    let arquivoTexto = "";
+    let arquivoMd5 = "";
+    let modoAlvo = "todos";
+    let versaoAtualRepo = "";
+
+    const STORAGE_TOKEN_KEY = "sag_ota_github_token";
+
+    const WORKFLOW_YML_CONTENT = `name: Compilar SAG_IOT.ino e Publicar OTA
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'firmware/SAG_IOT.ino'
+      - 'firmware/ota-config.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositório
+        uses: actions/checkout@v4
+
+      - name: Cache Arduino Core e Bibliotecas
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-esp32-sag-v1-\${{ hashFiles('.github/workflows/build-ota.yml') }}
+
+      - name: Instalar arduino-cli
+        run: |
+          if ! command -v arduino-cli &> /dev/null; then
+            curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
+          fi
+          arduino-cli version
+
+      - name: Configurar Core ESP32 e Bibliotecas
+        run: |
+          arduino-cli config init --overwrite || true
+          arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          if ! arduino-cli core list | grep -q "esp32:esp32"; then
+            arduino-cli core install esp32:esp32
+          fi
+          arduino-cli lib install "LiquidCrystal I2C"
+          arduino-cli lib install "MFRC522"
+          arduino-cli lib install "ArduinoJson@6.21.5"
+          arduino-cli lib install "RTClib"
+
+      - name: Compilar SAG_IOT.ino para .bin
+        run: |
+          mkdir -p build_sketch/SAG_IOT build_out
+          cp firmware/SAG_IOT.ino build_sketch/SAG_IOT/SAG_IOT.ino
+
+          FQBN=\$(jq -r '.fqbn // "esp32:esp32:esp32:PartitionScheme=min_spiffs"' firmware/ota-config.json)
+          echo "Usando FQBN: \$FQBN"
+
+          arduino-cli compile \\
+            --fqbn "\$FQBN" \\
+            --output-dir build_out \\
+            build_sketch/SAG_IOT
+
+      - name: Gerar version.json com MD5 e publicar na branch main
+        run: |
+          VERSAO=\$(jq -r '.versao // ""' firmware/ota-config.json)
+          if [ -z "\$VERSAO" ]; then
+            VERSAO=\$(grep -oP 'VERSAO_FIRMWARE\\s*=\\s*"\\K[^"]+' firmware/SAG_IOT.ino | head -n1)
+          fi
+          if [ -z "\$VERSAO" ]; then
+            VERSAO="1.0.0"
+          fi
+
+          NOME_BIN=\$(jq -r '.nomeArquivo // ""' firmware/ota-config.json)
+          if [ -z "\$NOME_BIN" ]; then
+            NOME_BIN="SAG_IOT_v\${VERSAO}.bin"
+          fi
+
+          BIN_GERADO="build_out/SAG_IOT.ino.bin"
+          if [ ! -f "\$BIN_GERADO" ]; then
+            BIN_GERADO=\$(find build_out -maxdepth 1 -name "*.bin" ! -name "*bootloader*" ! -name "*partitions*" ! -name "*merged*" | head -n1)
+          fi
+
+          cp "\$BIN_GERADO" "\$NOME_BIN"
+          MD5_HASH=\$(md5sum "\$NOME_BIN" | awk '{print \$1}')
+
+          jq -n \\
+            --arg versao "\$VERSAO" \\
+            --arg url "\$NOME_BIN" \\
+            --arg md5 "\$MD5_HASH" \\
+            --argjson forcar "\$(jq '.forcar // false' firmware/ota-config.json)" \\
+            --argjson dispositivos "\$(jq '.dispositivos // ["TODOS"]' firmware/ota-config.json)" \\
+            '{
+              versao: \$versao,
+              url: \$url,
+              md5: \$md5,
+              forcar: \$forcar,
+              dispositivos: \$dispositivos
+            }' > version.json
+
+          git config user.name "Abastecimento Seguro Bot"
+          git config user.email "bot@abastecimentoseguro.com"
+          git add "\$NOME_BIN" version.json
+          git commit -m "OTA: Compila e publica \$NOME_BIN (v\$VERSAO) [skip ci]"
+          git push
+`;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedToken = localStorage.getItem(STORAGE_TOKEN_KEY);
+      if (savedToken) {
+        document.getElementById("tokenInput").value = savedToken;
+      }
+      configurarDropzone();
+      atualizarPreview();
+      carregarManifestoAtual();
+      verificarWorkflowExiste();
+    });
+
+    function setModoArquivo(modo) {
+      modoArquivo = modo;
+      document.getElementById("btnModoIno").classList.toggle("active", modo === "ino");
+      document.getElementById("btnModoBin").classList.toggle("active", modo === "bin");
+
+      const fileInput = document.getElementById("fileInput");
+      fileInput.accept = modo === "ino" ? ".ino" : ".bin";
+      fileInput.value = "";
+
+      arquivoSelecionado = null;
+      arquivoBytes = null;
+      arquivoTexto = "";
+      arquivoMd5 = "";
+
+      document.getElementById("dropzone").classList.remove("has-file");
+      document.getElementById("dzEmpty").style.display = "block";
+      document.getElementById("dzFile").style.display = "none";
+      document.getElementById("fileAlert").className = "alert";
+      document.getElementById("campoFqbn").style.display = modo === "ino" ? "block" : "none";
+
+      if (modo === "ino") {
+        document.getElementById("dzTitle").textContent = "Arraste o arquivo SAG_IOT.ino aqui ou clique para escolher";
+        document.getElementById("dzSub").textContent = "O próprio GitHub compila o .ino, gera o .bin, calcula o MD5 e atualiza o version.json";
+        document.getElementById("btnPublicarTexto").textContent = "ENVIAR .INO, COMPILAR E PUBLICAR";
+      } else {
+        document.getElementById("dzTitle").textContent = "Arraste o arquivo .bin aqui ou clique para escolher";
+        document.getElementById("dzSub").textContent = "O hash MD5 será calculado automaticamente no navegador";
+        document.getElementById("btnPublicarTexto").textContent = "PUBLICAR .BIN NO GITHUB";
+      }
+      atualizarPreview();
+    }
+
+    function salvarTokenSeMarcado() {
+      const lembrar = document.getElementById("lembrarToken").checked;
+      const token = document.getElementById("tokenInput").value.trim();
+      if (lembrar && token) {
+        localStorage.setItem(STORAGE_TOKEN_KEY, token);
+      } else if (!lembrar) {
+        localStorage.removeItem(STORAGE_TOKEN_KEY);
+      }
+    }
+
+    function toggleTokenVisibilidade() {
+      const inp = document.getElementById("tokenInput");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    function toggleAvancado() {
+      const box = document.getElementById("boxAvancado");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    }
+
+    function setModoAlvo(modo) {
+      modoAlvo = modo;
+      document.getElementById("btnTodos").classList.toggle("active", modo === "todos");
+      document.getElementById("btnEspecificos").classList.toggle("active", modo === "especificos");
+      document.getElementById("boxEspecificos").style.display = modo === "especificos" ? "block" : "none";
+      atualizarPreview();
+    }
+
+    function configurarDropzone() {
+      const dz = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+
+      dz.addEventListener("click", () => fileInput.click());
+      dz.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+      });
+
+      dz.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dz.classList.add("dragover");
+      });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          processarArquivo(e.dataTransfer.files[0]);
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) {
+          processarArquivo(e.target.files[0]);
+        }
+      });
+    }
+
+    async function processarArquivo(file) {
+      const alertBox = document.getElementById("fileAlert");
+      alertBox.className = "alert";
+
+      const nomeLower = file.name.toLowerCase();
+      if (nomeLower.endsWith(".bin") && modoArquivo === "ino") {
+        setModoArquivo("bin");
+      } else if (nomeLower.endsWith(".ino") && modoArquivo === "bin") {
+        setModoArquivo("ino");
+      }
+
+      arquivoSelecionado = file;
+      const buffer = await file.arrayBuffer();
+      arquivoBytes = new Uint8Array(buffer);
+      const kb = (file.size / 1024).toFixed(1);
+
+      const badge = document.getElementById("fileBadge");
+      const versaoInput = document.getElementById("versaoInput");
+      const nomeRepoInput = document.getElementById("nomeArquivoRepo");
+
+      if (modoArquivo === "ino") {
+        if (!nomeLower.endsWith(".ino")) {
+          alertBox.className = "alert warn show";
+          alertBox.textContent = "Atenção: o arquivo selecionado não termina com .ino.";
+        }
+        arquivoTexto = new TextDecoder().decode(arquivoBytes);
+        badge.textContent = ".INO";
+        badge.className = "file-badge ino";
+
+        const matchVersao = arquivoTexto.match(/VERSAO_FIRMWARE\s*=\s*"([^"]+)"/);
+        if (matchVersao) {
+          versaoInput.value = matchVersao[1].trim();
+          nomeRepoInput.value = `SAG_IOT_v${versaoInput.value}.bin`;
+          nomeRepoInput.dataset.auto = "1";
+          document.getElementById("fileDetailsLabel").textContent = `${kb} KB • VERSAO_FIRMWARE detectada: v${versaoInput.value}`;
+        } else {
+          document.getElementById("fileDetailsLabel").textContent = `${kb} KB • Código Arduino`;
+        }
+      } else {
+        if (!nomeLower.endsWith(".bin")) {
+          alertBox.className = "alert warn show";
+          alertBox.textContent = "Atenção: o arquivo selecionado não termina com .bin.";
+        } else if (arquivoBytes.length > 0 && arquivoBytes[0] !== 0xE9) {
+          alertBox.className = "alert warn show";
+          alertBox.textContent = "Aviso: o cabeçalho do arquivo não começa com 0xE9 (padrão ESP32).";
+        }
+        arquivoMd5 = md5Uint8Array(arquivoBytes);
+        badge.textContent = ".BIN";
+        badge.className = "file-badge";
+        document.getElementById("fileDetailsLabel").textContent = `${kb} KB • MD5: ${arquivoMd5}`;
+
+        const matchVersaoNome = file.name.match(/(\d+\.\d+\.\d+)/);
+        if (matchVersaoNome) {
+          versaoInput.value = matchVersaoNome[1];
+        } else if (!versaoInput.value.trim() && versaoAtualRepo) {
+          versaoInput.value = incrementarPatch(versaoAtualRepo);
+        }
+        const v = versaoInput.value.trim();
+        if (!nomeRepoInput.value.trim() || nomeRepoInput.dataset.auto === "1") {
+          nomeRepoInput.value = v ? `SAG_IOT_v${v}.bin` : file.name;
+          nomeRepoInput.dataset.auto = "1";
+        }
+      }
+
+      document.getElementById("dropzone").classList.add("has-file");
+      document.getElementById("dzEmpty").style.display = "none";
+      document.getElementById("dzFile").style.display = "flex";
+      document.getElementById("fileNameLabel").textContent = file.name;
+
+      atualizarPreview();
+    }
+
+    function incrementarPatch(versao) {
+      const parts = versao.split(".").map(Number);
+      if (parts.length === 3 && parts.every(n => !isNaN(n))) {
+        parts[2] += 1;
+        return parts.join(".");
+      }
+      return versao;
+    }
+
+    function construirManifesto() {
+      const versao = document.getElementById("versaoInput").value.trim() || "1.8.4";
+      const nomeArquivo = document.getElementById("nomeArquivoRepo").value.trim() || `SAG_IOT_v${versao}.bin`;
+      const forcar = document.getElementById("forcarCheck").checked;
+
+      let dispositivos = ["TODOS"];
+      if (modoAlvo === "especificos") {
+        const raw = document.getElementById("dispositivosInput").value;
+        const lista = raw.split(",").map(s => s.trim()).filter(Boolean);
+        dispositivos = lista.length ? lista : ["TODOS"];
+      }
+
+      return {
+        versao: versao,
+        url: nomeArquivo,
+        md5: modoArquivo === "bin" ? (arquivoMd5 || "calculado-automaticamente") : "calculado-pelo-github-actions",
+        forcar: forcar,
+        dispositivos: dispositivos
+      };
+    }
+
+    function atualizarPreview() {
+      const versao = document.getElementById("versaoInput").value.trim();
+      const nomeRepoInput = document.getElementById("nomeArquivoRepo");
+      if (nomeRepoInput.dataset.auto === "1" && versao) {
+        nomeRepoInput.value = `SAG_IOT_v${versao}.bin`;
+      }
+      const manifesto = construirManifesto();
+      document.getElementById("jsonPreview").textContent = JSON.stringify(manifesto, null, 2);
+    }
+
+    document.getElementById("nomeArquivoRepo").addEventListener("input", function() {
+      this.dataset.auto = "0";
+    });
+
+    function baixarVersionJson() {
+      const manifesto = construirManifesto();
+      const blob = new Blob([JSON.stringify(manifesto, null, 2) + "\n"], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "version.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function baixarWorkflowYml() {
+      const blob = new Blob([WORKFLOW_YML_CONTENT], { type: "text/yaml" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "build-ota.yml";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function getRepoConfig() {
+      return {
+        repo: document.getElementById("repoInput").value.trim() || "AbastecimentoSeguro/sag-firmware",
+        branch: document.getElementById("branchInput").value.trim() || "main",
+        manifestPath: document.getElementById("manifestPathInput").value.trim() || "version.json",
+        token: document.getElementById("tokenInput").value.trim()
+      };
+    }
+
+    async function carregarManifestoAtual() {
+      const { repo, branch, manifestPath } = getRepoConfig();
+      const pill = document.getElementById("repoStatusPill");
+      const pillText = document.getElementById("repoStatusText");
+
+      try {
+        const rawUrl = `https://raw.githubusercontent.com/${repo}/refs/heads/${branch}/${manifestPath}?t=${Date.now()}`;
+        const resp = await fetch(rawUrl, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const raiz = data.ota || data;
+
+        const versao = raiz.versao || raiz.version || "—";
+        const url = raiz.url || raiz.firmwareUrl || "—";
+        const md5 = raiz.md5 || "—";
+        const disp = raiz.dispositivos || raiz.devices;
+        const alvoStr = Array.isArray(disp) && disp.length ? disp.join(", ") : "TODOS";
+
+        versaoAtualRepo = versao !== "—" ? versao : "";
+        document.getElementById("liveVersao").textContent = versao !== "—" ? `v${versao}` : "—";
+        document.getElementById("liveAlvo").textContent = alvoStr;
+        document.getElementById("liveUrl").textContent = url;
+        document.getElementById("liveMd5").textContent = md5;
+
+        pill.className = "repo-pill";
+        pillText.textContent = `${repo} • v${versao}`;
+      } catch (err) {
+        pill.className = "repo-pill offline";
+        pillText.textContent = `${repo} (sem version.json ainda)`;
+        document.getElementById("liveVersao").textContent = "Não encontrado";
+      }
+    }
+
+    async function verificarWorkflowExiste() {
+      const { repo, branch } = getRepoConfig();
+      const badge = document.getElementById("workflowStatusBadge");
+      try {
+        const resp = await fetch(`https://raw.githubusercontent.com/${repo}/refs/heads/${branch}/.github/workflows/build-ota.yml?t=${Date.now()}`);
+        if (resp.ok) {
+          badge.style.color = "var(--brand-green-dark)";
+          badge.textContent = "✓ Instalado";
+        } else {
+          badge.style.color = "var(--warn)";
+          badge.textContent = "Não instalado";
+        }
+      } catch {
+        badge.style.color = "var(--warn)";
+        badge.textContent = "Não verificado";
+      }
+    }
+
+    async function instalarWorkflowNoGithub() {
+      const { repo, branch, token } = getRepoConfig();
+      const alertBox = document.getElementById("authAlert");
+      if (!token) {
+        alertBox.className = "alert err show";
+        alertBox.textContent = "Informe seu GitHub Personal Access Token (com permissão Workflows + Contents) antes de instalar.";
+        return;
+      }
+      alertBox.className = "alert warn show";
+      alertBox.textContent = "Instalando .github/workflows/build-ota.yml...";
+      try {
+        await enviarArquivoGithub(
+          repo,
+          ".github/workflows/build-ota.yml",
+          branch,
+          token,
+          utf8ToBase64(WORKFLOW_YML_CONTENT),
+          "Configura compilação automática de SAG_IOT.ino para OTA"
+        );
+        alertBox.className = "alert ok show";
+        alertBox.textContent = "Workflow instalado com sucesso! Agora basta enviar o .ino pelo site.";
+        verificarWorkflowExiste();
+      } catch (err) {
+        alertBox.className = "alert err show";
+        alertBox.textContent = `Não foi possível instalar automaticamente (${err.message}). Se o token não tiver permissão 'Workflows', clique em "Baixar .yml" e envie manualmente para .github/workflows/build-ota.yml.`;
+      }
+    }
+
+    async function testarConexaoGithub() {
+      const { repo, token } = getRepoConfig();
+      const alertBox = document.getElementById("authAlert");
+      if (!token) {
+        alertBox.className = "alert err show";
+        alertBox.textContent = "Informe seu GitHub Personal Access Token primeiro.";
+        return;
+      }
+
+      alertBox.className = "alert warn show";
+      alertBox.textContent = "Verificando permissão no repositório...";
+
+      try {
+        const resp = await fetch(`https://api.github.com/repos/${repo}`, {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json"
+          }
+        });
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${resp.status}`);
+        }
+        const info = await resp.json();
+        const podeEscrever = info.permissions && info.permissions.push;
+        if (podeEscrever) {
+          alertBox.className = "alert ok show";
+          alertBox.textContent = `Conectado a ${info.full_name} com permissão de gravação!`;
+        } else {
+          alertBox.className = "alert warn show";
+          alertBox.textContent = `Conectado a ${info.full_name}, mas o token parece ser somente leitura.`;
+        }
+        verificarWorkflowExiste();
+      } catch (err) {
+        alertBox.className = "alert err show";
+        alertBox.textContent = `Falha na autenticação: ${err.message}`;
+      }
+    }
+
+    async function obterShaArquivoGithub(repo, path, branch, token) {
+      const url = `https://api.github.com/repos/${repo}/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}?ref=${encodeURIComponent(branch)}`;
+      const resp = await fetch(url, {
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github+json"
+        }
+      });
+      if (resp.status === 404) return null;
+      if (!resp.ok) {
+        const e = await resp.json().catch(() => ({}));
+        throw new Error(e.message || `Erro ao consultar ${path} (HTTP ${resp.status})`);
+      }
+      const data = await resp.json();
+      return data.sha || null;
+    }
+
+    async function enviarArquivoGithub(repo, path, branch, token, base64Content, commitMessage) {
+      const sha = await obterShaArquivoGithub(repo, path, branch, token);
+      const url = `https://api.github.com/repos/${repo}/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}`;
+      const body = {
+        message: commitMessage,
+        content: base64Content,
+        branch: branch
+      };
+      if (sha) body.sha = sha;
+
+      const resp = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!resp.ok) {
+        const e = await resp.json().catch(() => ({}));
+        throw new Error(e.message || `Falha ao enviar ${path} (HTTP ${resp.status})`);
+      }
+      return await resp.json();
+    }
+
+    function uint8ArrayToBase64(bytes) {
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      return uint8ArrayToBase64(bytes);
+    }
+
+    async function acompanharCompilacaoActions(repo, token, stepEl) {
+      const inicio = Date.now();
+      await new Promise(r => setTimeout(r, 3500));
+
+      while (Date.now() - inicio < 300000) {
+        const resp = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/build-ota.yml/runs?per_page=1`, {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json"
+          }
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          const run = data.workflow_runs && data.workflow_runs[0];
+          if (run) {
+            const link = `<a href="${run.html_url}" target="_blank" style="color:inherit;text-decoration:underline;">Ver log</a>`;
+            if (run.status === "completed") {
+              if (run.conclusion === "success") {
+                stepEl.className = "progress-item done";
+                stepEl.innerHTML = `<span>3. Compilação .ino &rarr; .bin concluída!</span> ${link}`;
+                return true;
+              } else {
+                stepEl.className = "progress-item error";
+                stepEl.innerHTML = `<span>3. Erro na compilação (${run.conclusion})</span> ${link}`;
+                throw new Error(`A compilação no GitHub Actions falhou (${run.conclusion}). Veja o log para detalhes.`);
+              }
+            } else {
+              stepEl.className = "progress-item active";
+              stepEl.innerHTML = `<span>3. Compilando .ino na nuvem (${run.status})...</span> ${link}`;
+            }
+          }
+        }
+        await new Promise(r => setTimeout(r, 5000));
+      }
+      throw new Error("Tempo limite aguardando GitHub Actions. Acompanhe diretamente na aba Actions do repositório.");
+    }
+
+    async function publicarFirmware() {
+      const publishAlert = document.getElementById("publishAlert");
+      const progressList = document.getElementById("progressList");
+      const btn = document.getElementById("btnPublicar");
+      publishAlert.className = "alert";
+
+      const { repo, branch, manifestPath, token } = getRepoConfig();
+      const versao = document.getElementById("versaoInput").value.trim();
+      const nomeArquivo = document.getElementById("nomeArquivoRepo").value.trim();
+
+      if (!arquivoBytes) {
+        publishAlert.className = "alert err show";
+        publishAlert.textContent = `Selecione um arquivo .${modoArquivo} no Passo 1 antes de publicar.`;
+        return;
+      }
+      if (!versao) {
+        publishAlert.className = "alert err show";
+        publishAlert.textContent = "Informe a versão do firmware (ex: 1.8.4).";
+        return;
+      }
+      if (!nomeArquivo) {
+        publishAlert.className = "alert err show";
+        publishAlert.textContent = "Informe o nome do arquivo .bin no GitHub.";
+        return;
+      }
+      if (!token) {
+        publishAlert.className = "alert err show";
+        publishAlert.textContent = "Informe seu GitHub Personal Access Token no painel lateral para publicar.";
+        return;
+      }
+
+      const step1 = document.getElementById("step1");
+      const step2 = document.getElementById("step2");
+      const step3 = document.getElementById("step3");
+
+      const setStep = (el, state, text) => {
+        el.className = `progress-item ${state}`;
+        if (text) el.textContent = text;
+      };
+
+      progressList.classList.add("show");
+      btn.disabled = true;
+      document.getElementById("btnPublicarTexto").textContent = modoArquivo === "ino" ? "ENVIANDO E COMPILANDO..." : "PUBLICANDO FIRMWARE...";
+
+      try {
+        const manifesto = construirManifesto();
+        const commitMsg = document.getElementById("commitMsgInput").value.trim() || `OTA: Atualiza firmware SAG IoT para v${versao}`;
+
+        if (modoArquivo === "ino") {
+          setStep(step1, "active", "1. Salvando configuração de lançamento (ota-config.json)...");
+          setStep(step2, "", "2. Enviando SAG_IOT.ino para o GitHub");
+          setStep(step3, "", "3. Compilando .ino → .bin na nuvem");
+
+          const otaConfig = {
+            versao: versao,
+            nomeArquivo: nomeArquivo,
+            forcar: manifesto.forcar,
+            dispositivos: manifesto.dispositivos,
+            fqbn: document.getElementById("fqbnSelect").value
+          };
+          await enviarArquivoGithub(repo, "firmware/ota-config.json", branch, token, utf8ToBase64(JSON.stringify(otaConfig, null, 2) + "\n"), `${commitMsg} (config)`);
+          setStep(step1, "done", "1. Configuração salva (ota-config.json)");
+
+          setStep(step2, "active", "2. Enviando SAG_IOT.ino para firmware/SAG_IOT.ino...");
+          await enviarArquivoGithub(repo, "firmware/SAG_IOT.ino", branch, token, uint8ArrayToBase64(arquivoBytes), commitMsg);
+          setStep(step2, "done", "2. SAG_IOT.ino enviado com sucesso");
+
+          setStep(step3, "active", "3. Iniciando compilação no GitHub Actions...");
+          await acompanharCompilacaoActions(repo, token, step3);
+
+          publishAlert.className = "alert ok show";
+          publishAlert.innerHTML = `Compilado e publicado com sucesso! A versão <b>v${versao}</b> (${nomeArquivo}) já está disponível no GitHub OTA.`;
+        } else {
+          setStep(step1, "active", "1. Validando arquivo e hash MD5...");
+          setStep(step2, "", "2. Enviando arquivo .bin para o GitHub");
+          setStep(step3, "", "3. Atualizando version.json");
+          setStep(step1, "done", `1. Arquivo validado (MD5: ${arquivoMd5})`);
+
+          setStep(step2, "active", `2. Enviando ${nomeArquivo} para ${repo}...`);
+          await enviarArquivoGithub(repo, nomeArquivo, branch, token, uint8ArrayToBase64(arquivoBytes), `${commitMsg} (binário)`);
+          setStep(step2, "done", `2. ${nomeArquivo} enviado com sucesso`);
+
+          setStep(step3, "active", `3. Atualizando ${manifestPath}...`);
+          await enviarArquivoGithub(repo, manifestPath, branch, token, utf8ToBase64(JSON.stringify(manifesto, null, 2) + "\n"), commitMsg);
+          setStep(step3, "done", `3. ${manifestPath} atualizado para v${versao}`);
+
+          publishAlert.className = "alert ok show";
+          publishAlert.innerHTML = `Publicado com sucesso! A versão <b>v${versao}</b> já está disponível no GitHub OTA para os equipamentos SAG.`;
+        }
+
+        await carregarManifestoAtual();
+      } catch (err) {
+        publishAlert.className = "alert err show";
+        publishAlert.textContent = `Erro: ${err.message}`;
+        if (step2.classList.contains("active")) setStep(step2, "error", "2. Falha no envio");
+        if (step3.classList.contains("active")) setStep(step3, "error", "3. Falha na etapa final");
+      } finally {
+        btn.disabled = false;
+        document.getElementById("btnPublicarTexto").textContent = modoArquivo === "ino"
+          ? "ENVIAR .INO, COMPILAR E PUBLICAR"
+          : "PUBLICAR .BIN NO GITHUB";
+      }
+    }
+
+    function md5Uint8Array(data) {
+      const k = new Int32Array([
+        -680876936, -389564586, 606105819, -1044525330, -176418897, 1200080426, -1473231341, -45705983,
+        1770035416, -1958414417, -42063, -1990404162, 1804603682, -40341101, -1502002290, 1236535329,
+        -165796510, -1069501632, 643717713, -373897302, -701558691, 38016083, -660478335, -405537848,
+        568446438, -1019803690, -187363961, 1163531501, -1444681467, -51403784, 1735328473, -1926607734,
+        -378558, -2022574463, 1839030562, -35309556, -1530992060, 1272893353, -155497632, -1094730640,
+        681279174, -358537222, -722521979, 76029189, -640364487, -421815835, 530742520, -995338651,
+        -198630844, 1126891415, -1416354905, -57434055, 1700485571, -1894986606, -1051523, -2054922799,
+        1873313359, -30611744, -1560198380, 1309151649, -145523070, -1120210379, 718787259, -343485551
+      ]);
+      const s = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5,  9, 14, 20, 5,  9, 14, 20, 5,  9, 14, 20, 5,  9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+      ];
+
+      const origLen = data.length;
+      const numBlocks = (((origLen + 8) >> 6) + 1);
+      const totalLen = numBlocks * 64;
+      const padded = new Uint8Array(totalLen);
+      padded.set(data);
+      padded[origLen] = 0x80;
+
+      const bitLen = origLen * 8;
+      const view = new DataView(padded.buffer);
+      view.setUint32(totalLen - 8, bitLen >>> 0, true);
+      view.setUint32(totalLen - 4, Math.floor(bitLen / 0x100000000), true);
+
+      let a0 = 0x67452301 | 0;
+      let b0 = 0xefcdab89 | 0;
+      let c0 = 0x98badcfe | 0;
+      let d0 = 0x10325476 | 0;
+
+      const M = new Int32Array(16);
+      for (let offset = 0; offset < totalLen; offset += 64) {
+        for (let j = 0; j < 16; j++) {
+          M[j] = view.getInt32(offset + j * 4, true);
+        }
+        let A = a0, B = b0, C = c0, D = d0;
+        for (let i = 0; i < 64; i++) {
+          let F, g;
+          if (i < 16) {
+            F = (B & C) | (~B & D);
+            g = i;
+          } else if (i < 32) {
+            F = (D & B) | (~D & C);
+            g = (5 * i + 1) % 16;
+          } else if (i < 48) {
+            F = B ^ C ^ D;
+            g = (3 * i + 5) % 16;
+          } else {
+            F = C ^ (B | ~D);
+            g = (7 * i) % 16;
+          }
+          const temp = D;
+          D = C;
+          C = B;
+          const sum = (A + F + k[i] + M[g]) | 0;
+          const rot = (sum << s[i]) | (sum >>> (32 - s[i]));
+          B = (B + rot) | 0;
+          A = temp;
+        }
+        a0 = (a0 + A) | 0;
+        b0 = (b0 + B) | 0;
+        c0 = (c0 + C) | 0;
+        d0 = (d0 + D) | 0;
+      }
+
+      const toHex = (n) => {
+        let hex = "";
+        for (let i = 0; i < 4; i++) {
+          hex += ((n >>> (i * 8)) & 0xff).toString(16).padStart(2, "0");
+        }
+        return hex;
+      };
+      return toHex(a0) + toHex(b0) + toHex(c0) + toHex(d0);
+    }
+  </script>
+</body>
+</html>
