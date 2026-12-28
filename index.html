@@ -722,7 +722,7 @@
             <button type="button" id="btnEspecificos" onclick="setModoAlvo('especificos')">IDs Específicos</button>
           </div>
           <div id="boxEspecificos" style="display:none; margin-top:10px;">
-            <input type="text" id="dispositivosInput" placeholder="Ex: ESP32:AABBCCDDEEFF, ESP32:112233445566" oninput="atualizarPreview()" />
+            <input type="text" id="dispositivosInput" placeholder="Ex: ESP32:68:FE:71:87:5C:C0, ESP32:AA:BB:CC:DD:EE:FF" oninput="atualizarPreview()" />
             <div class="hint">Separe múltiplos IDs ou MACs por vírgula.</div>
           </div>
         </div>
@@ -730,8 +730,8 @@
         <div class="field">
           <div class="switch-row">
             <div class="switch-info">
-              <strong>Forçar atualização (<code>forcar</code>)</strong>
-              <span>Reinstala mesmo se o equipamento já estiver nessa versão</span>
+              <strong>Forçar atualização automática (<code>forcar</code>)</strong>
+              <span>O ESP32 atualiza sozinho sem precisar de modo atualização (nunca interrompe um abastecimento em andamento)</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="forcarCheck" onchange="atualizarPreview()" />
@@ -1177,6 +1177,17 @@ jobs:
       return versao;
     }
 
+    function normalizarDispositivoId(raw) {
+      const s = raw.trim().toUpperCase();
+      const semDoisPontos = s.match(/^(?:ESP32:)?([0-9A-F]{12})$/);
+      if (semDoisPontos) {
+        const hex = semDoisPontos[1];
+        const mac = hex.match(/.{2}/g).join(":");
+        return `ESP32:${mac}`;
+      }
+      return s;
+    }
+
     function construirManifesto() {
       const versao = document.getElementById("versaoInput").value.trim() || "1.8.4";
       const nomeArquivo = document.getElementById("nomeArquivoRepo").value.trim() || `SAG_IOT_v${versao}.bin`;
@@ -1185,7 +1196,7 @@ jobs:
       let dispositivos = ["TODOS"];
       if (modoAlvo === "especificos") {
         const raw = document.getElementById("dispositivosInput").value;
-        const lista = raw.split(",").map(s => s.trim()).filter(Boolean);
+        const lista = raw.split(",").map(normalizarDispositivoId).filter(Boolean);
         dispositivos = lista.length ? lista : ["TODOS"];
       }
 
