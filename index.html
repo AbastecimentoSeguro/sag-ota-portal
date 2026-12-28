@@ -1535,16 +1535,17 @@ jobs:
           const data = await resp.json();
           const run = data.workflow_runs && data.workflow_runs[0];
           if (run) {
+            const link = `<a href="${run.html_url}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;font-weight:700;">Ver log</a>`;
             if (run.status === "completed") {
               if (run.conclusion === "success") {
                 atualizarBarraProgresso(100, "Arquivo .bin compilado e publicado!", "Atualização disponível para os equipamentos", false, elapsed);
                 stepEl.className = "progress-item done";
-                stepEl.innerHTML = `<span>3. Compilação .ino &rarr; .bin concluída!</span>`;
+                stepEl.innerHTML = `<span>3. Compilação .ino &rarr; .bin concluída!</span> ${link}`;
                 return true;
               } else {
                 atualizarBarraProgresso(ultimoPct, "Erro na compilação do .bin", `Status: ${run.conclusion}`, true, elapsed);
                 stepEl.className = "progress-item error";
-                stepEl.innerHTML = `<span>3. Erro na compilação (${run.conclusion})</span>`;
+                stepEl.innerHTML = `<span>3. Erro na compilação (${run.conclusion})</span> ${link}`;
                 throw new Error(`A compilação na nuvem falhou (${run.conclusion}).`);
               }
             } else {
@@ -1569,7 +1570,7 @@ jobs:
               atualizarBarraProgresso(ultimoPct, prog.label, prog.detail, false, elapsed);
 
               stepEl.className = "progress-item active";
-              stepEl.innerHTML = `<span>3. ${prog.label}</span>`;
+              stepEl.innerHTML = `<span>3. ${prog.label}</span> ${link}`;
             }
           }
         } else {
