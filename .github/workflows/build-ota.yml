@@ -1,0 +1,108 @@
+name: Compilar SAG_IOT.ino e Publicar OTA
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'firmware/SAG_IOT.ino'
+      - 'firmware/ota-config.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositório
+        uses: actions/checkout@v4
+
+      - name: Cache Arduino Core e Bibliotecas
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-esp32-sag-v1-${{ hashFiles('.github/workflows/build-ota.yml') }}
+
+      - name: Instalar arduino-cli
+        run: |
+          if ! command -v arduino-cli &> /dev/null; then
+            curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
+          fi
+          arduino-cli version
+
+      - name: Configurar Core ESP32 e Bibliotecas
+        run: |
+          arduino-cli config init --overwrite || true
+          arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          if ! arduino-cli core list | grep -q "esp32:esp32"; then
+            arduino-cli core install esp32:esp32
+          fi
+          arduino-cli lib install "LiquidCrystal I2C"
+          arduino-cli lib install "MFRC522"
+          arduino-cli lib install "ArduinoJson@6.21.5"
+          arduino-cli lib install "RTClib"
+
+      - name: Compilar SAG_IOT.ino para .bin
+        run: |
+          mkdir -p build_sketch/SAG_IOT build_out
+          cp firmware/SAG_IOT.ino build_sketch/SAG_IOT/SAG_IOT.ino
+
+          FQBN=$(jq -r '.fqbn // "esp32:esp32:esp32:PartitionScheme=min_spiffs"' firmware/ota-config.json)
+          echo "Usando FQBN: $FQBN"
+
+          arduino-cli compile \
+            --fqbn "$FQBN" \
+            --output-dir build_out \
+            build_sketch/SAG_IOT
+
+          ls -lh build_out
+
+      - name: Gerar version.json com MD5 e publicar na branch main
+        run: |
+          VERSAO=$(jq -r '.versao // ""' firmware/ota-config.json)
+          if [ -z "$VERSAO" ]; then
+            VERSAO=$(grep -oP 'VERSAO_FIRMWARE\s*=\s*"\K[^"]+' firmware/SAG_IOT.ino | head -n1)
+          fi
+          if [ -z "$VERSAO" ]; then
+            VERSAO="1.0.0"
+          fi
+
+          NOME_BIN=$(jq -r '.nomeArquivo // ""' firmware/ota-config.json)
+          if [ -z "$NOME_BIN" ]; then
+            NOME_BIN="SAG_IOT_v${VERSAO}.bin"
+          fi
+
+          BIN_GERADO="build_out/SAG_IOT.ino.bin"
+          if [ ! -f "$BIN_GERADO" ]; then
+            BIN_GERADO=$(find build_out -maxdepth 1 -name "*.bin" ! -name "*bootloader*" ! -name "*partitions*" ! -name "*merged*" | head -n1)
+          fi
+
+          cp "$BIN_GERADO" "$NOME_BIN"
+          MD5_HASH=$(md5sum "$NOME_BIN" | awk '{print $1}')
+
+          jq -n \
+            --arg versao "$VERSAO" \
+            --arg url "$NOME_BIN" \
+            --arg md5 "$MD5_HASH" \
+            --argjson forcar "$(jq '.forcar // false' firmware/ota-config.json)" \
+            --argjson dispositivos "$(jq '.dispositivos // ["TODOS"]' firmware/ota-config.json)" \
+            '{
+              versao: $versao,
+              url: $url,
+              md5: $md5,
+              forcar: $forcar,
+              dispositivos: $dispositivos
+            }' > version.json
+
+          cat version.json
+
+          git config user.name "Abastecimento Seguro Bot"
+          git config user.email "bot@abastecimentoseguro.com"
+          git add "$NOME_BIN" version.json
+          git commit -m "OTA: Compila e publica $NOME_BIN (v$VERSAO) [skip ci]"
+          git push
