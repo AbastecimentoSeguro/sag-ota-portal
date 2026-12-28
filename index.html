@@ -643,7 +643,7 @@
 
       <div id="repoStatusPill" class="repo-pill">
         <span class="dot"></span>
-        <span id="repoStatusText">Conectando ao GitHub...</span>
+        <span id="repoStatusText">Conectando ao servidor...</span>
       </div>
     </div>
   </header>
@@ -672,7 +672,7 @@
               </svg>
             </div>
             <p id="dzTitle" class="dz-title">Arraste o arquivo SAG_IOT.ino aqui ou clique para escolher</p>
-            <p id="dzSub" class="dz-sub">O próprio GitHub compila o .ino, gera o .bin, calcula o MD5 e atualiza o version.json</p>
+            <p id="dzSub" class="dz-sub">O sistema compila o .ino na nuvem, gera o .bin, calcula o MD5 e publica a atualização</p>
           </div>
           <div id="dzFile" class="file-summary" style="display:none">
             <div class="file-meta">
@@ -701,9 +701,9 @@
             <div class="hint">Detectada de <code>VERSAO_FIRMWARE</code> quando você envia o <code>.ino</code></div>
           </div>
           <div>
-            <label for="nomeArquivoRepo">Nome do .bin gerado no GitHub</label>
+            <label for="nomeArquivoRepo">Nome do arquivo .bin publicado</label>
             <input type="text" id="nomeArquivoRepo" placeholder="Ex: SAG_IOT_v1.8.4.bin" oninput="atualizarPreview()" />
-            <div class="hint">Salvo na raiz do repositório</div>
+            <div class="hint">Nome salvo no servidor de atualização</div>
           </div>
         </div>
 
@@ -741,7 +741,7 @@
         </div>
 
         <div class="field">
-          <label for="commitMsgInput">Mensagem do Commit (opcional)</label>
+          <label for="commitMsgInput">Notas da Versão (opcional)</label>
           <input type="text" id="commitMsgInput" placeholder="Ex: Atualiza firmware SAG IoT para v1.8.4" />
         </div>
       </section>
@@ -776,15 +776,15 @@
 
         <ul id="progressList" class="progress-list">
           <li id="step1" class="progress-item">1. Preparando arquivo</li>
-          <li id="step2" class="progress-item">2. Enviando para o GitHub</li>
+          <li id="step2" class="progress-item">2. Enviando para o servidor</li>
           <li id="step3" class="progress-item">3. Compilando .ino &rarr; .bin na nuvem</li>
         </ul>
 
         <div id="publishAlert" class="alert"></div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; flex-wrap:wrap; gap:8px;">
-          <span class="hint" style="margin:0">Os SAGs verificam o GitHub a cada 5 min (ou via tecla <b>2 + Cartão ADM</b>).</span>
-          <button type="button" class="btn btn-ghost" onclick="baixarVersionJson()">Baixar version.json</button>
+          <span class="hint" style="margin:0">Assim que publicado, o firmware fica disponível para os equipamentos SAG.</span>
+          <button type="button" class="btn btn-ghost" onclick="baixarVersionJson()">Baixar manifesto JSON</button>
         </div>
       </section>
     </div>
@@ -818,23 +818,23 @@
 
       <section class="card">
         <div class="card-header">
-          <h2 class="step-title" style="font-size:15.5px;">Acesso ao GitHub</h2>
+          <h2 class="step-title" style="font-size:15.5px;">Acesso ao Servidor</h2>
         </div>
 
         <div class="field">
-          <label for="tokenInput">GitHub Personal Access Token (PAT)</label>
+          <label for="tokenInput">Chave de Acesso (Token)</label>
           <div class="input-group">
-            <input type="password" id="tokenInput" placeholder="ghp_... ou github_pat_..." oninput="salvarTokenSeMarcado()" />
+            <input type="password" id="tokenInput" placeholder="Cole sua chave de acesso aqui" oninput="salvarTokenSeMarcado()" />
             <button type="button" class="btn btn-secondary" onclick="toggleTokenVisibilidade()" title="Mostrar/Ocultar">👁</button>
           </div>
           <label class="checkbox-inline">
             <input type="checkbox" id="lembrarToken" checked onchange="salvarTokenSeMarcado()" />
-            Lembrar token neste navegador
+            Lembrar chave neste navegador
           </label>
-          <div class="hint">Permissões no repo <code>AbastecimentoSeguro/sag-firmware</code>: <b>Contents (Read &amp; Write)</b> e <b>Actions (Read)</b>.</div>
+          <div class="hint">Necessária para enviar arquivos e acompanhar a compilação na nuvem.</div>
         </div>
 
-        <button type="button" class="btn btn-secondary" style="width:100%" onclick="testarConexaoGithub()">Testar Conexão com GitHub</button>
+        <button type="button" class="btn btn-secondary" style="width:100%" onclick="testarConexaoGithub()">Testar Conexão com Servidor</button>
         <div id="authAlert" class="alert"></div>
 
         <div class="workflow-box">
@@ -842,18 +842,18 @@
             <strong>Compilador na Nuvem (.ino &rarr; .bin)</strong>
             <span id="workflowStatusBadge" class="hint" style="margin:0; font-weight:700;">Verificando...</span>
           </div>
-          <p class="hint" style="margin:6px 0 8px;">Requer o arquivo <code>.github/workflows/build-ota.yml</code> no repositório (configurado 1 única vez).</p>
+          <p class="hint" style="margin:6px 0 8px;">Configuração do compilador automático na nuvem (feita 1 única vez).</p>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary" style="flex:1; font-size:12px; padding:7px 10px;" onclick="instalarWorkflowNoGithub()">Instalar no GitHub</button>
-            <button type="button" class="btn btn-ghost" style="font-size:12px;" onclick="baixarWorkflowYml()">Baixar .yml</button>
+            <button type="button" class="btn btn-secondary" style="flex:1; font-size:12px; padding:7px 10px;" onclick="instalarWorkflowNoGithub()">Configurar na Nuvem</button>
+            <button type="button" class="btn btn-ghost" style="font-size:12px;" onclick="baixarWorkflowYml()">Baixar configuração</button>
           </div>
         </div>
 
         <div class="advanced-toggle">
-          <button type="button" class="btn btn-ghost" style="padding-left:0" onclick="toggleAvancado()">&#9881; Configurações do Repositório</button>
+          <button type="button" class="btn btn-ghost" style="padding-left:0" onclick="toggleAvancado()">&#9881; Configurações Avançadas</button>
           <div id="boxAvancado" style="display:none; margin-top:10px;">
             <div class="field">
-              <label for="repoInput">Repositório (owner/repo)</label>
+              <label for="repoInput">Destino</label>
               <input type="text" id="repoInput" value="AbastecimentoSeguro/sag-firmware" onchange="carregarManifestoAtual()" />
             </div>
             <div class="row-2">
@@ -872,7 +872,7 @@
 
       <section class="card">
         <div class="card-header">
-          <h2 class="step-title" style="font-size:15.5px;">Pré-visualização do <code>version.json</code></h2>
+          <h2 class="step-title" style="font-size:15.5px;">Pré-visualização do Manifesto OTA</h2>
         </div>
         <pre id="jsonPreview" class="json-preview">{}</pre>
       </section>
@@ -1029,12 +1029,12 @@ jobs:
 
       if (modo === "ino") {
         document.getElementById("dzTitle").textContent = "Arraste o arquivo SAG_IOT.ino aqui ou clique para escolher";
-        document.getElementById("dzSub").textContent = "O próprio GitHub compila o .ino, gera o .bin, calcula o MD5 e atualiza o version.json";
+        document.getElementById("dzSub").textContent = "O sistema compila o .ino na nuvem, gera o .bin, calcula o MD5 e publica a atualização";
         document.getElementById("btnPublicarTexto").textContent = "ENVIAR .INO, COMPILAR E PUBLICAR";
       } else {
         document.getElementById("dzTitle").textContent = "Arraste o arquivo .bin aqui ou clique para escolher";
         document.getElementById("dzSub").textContent = "O hash MD5 será calculado automaticamente no navegador";
-        document.getElementById("btnPublicarTexto").textContent = "PUBLICAR .BIN NO GITHUB";
+        document.getElementById("btnPublicarTexto").textContent = "PUBLICAR .BIN NO SERVIDOR";
       }
       atualizarPreview();
     }
@@ -1203,7 +1203,7 @@ jobs:
       return {
         versao: versao,
         url: nomeArquivo,
-        md5: modoArquivo === "bin" ? (arquivoMd5 || "calculado-automaticamente") : "calculado-pelo-github-actions",
+        md5: modoArquivo === "bin" ? (arquivoMd5 || "calculado-automaticamente") : "calculado-na-nuvem",
         forcar: forcar,
         dispositivos: dispositivos
       };
@@ -1278,10 +1278,10 @@ jobs:
         document.getElementById("liveMd5").textContent = md5;
 
         pill.className = "repo-pill";
-        pillText.textContent = `${repo} • v${versao}`;
+        pillText.textContent = `Servidor OTA • v${versao}`;
       } catch (err) {
         pill.className = "repo-pill offline";
-        pillText.textContent = `${repo} (sem version.json ainda)`;
+        pillText.textContent = "Servidor OTA (sem versão publicada ainda)";
         document.getElementById("liveVersao").textContent = "Não encontrado";
       }
     }
@@ -1293,10 +1293,10 @@ jobs:
         const resp = await fetch(`https://raw.githubusercontent.com/${repo}/refs/heads/${branch}/.github/workflows/build-ota.yml?t=${Date.now()}`);
         if (resp.ok) {
           badge.style.color = "var(--brand-green-dark)";
-          badge.textContent = "✓ Instalado";
+          badge.textContent = "✓ Ativo";
         } else {
           badge.style.color = "var(--warn)";
-          badge.textContent = "Não instalado";
+          badge.textContent = "Não configurado";
         }
       } catch {
         badge.style.color = "var(--warn)";
@@ -1309,11 +1309,11 @@ jobs:
       const alertBox = document.getElementById("authAlert");
       if (!token) {
         alertBox.className = "alert err show";
-        alertBox.textContent = "Informe seu GitHub Personal Access Token (com permissão Workflows + Contents) antes de instalar.";
+        alertBox.textContent = "Informe sua Chave de Acesso (Token) antes de configurar.";
         return;
       }
       alertBox.className = "alert warn show";
-      alertBox.textContent = "Instalando .github/workflows/build-ota.yml...";
+      alertBox.textContent = "Configurando compilador na nuvem...";
       try {
         await enviarArquivoGithub(
           repo,
@@ -1324,11 +1324,11 @@ jobs:
           "Configura compilação automática de SAG_IOT.ino para OTA"
         );
         alertBox.className = "alert ok show";
-        alertBox.textContent = "Workflow instalado com sucesso! Agora basta enviar o .ino pelo site.";
+        alertBox.textContent = "Compilador configurado com sucesso! Agora basta enviar o .ino pelo site.";
         verificarWorkflowExiste();
       } catch (err) {
         alertBox.className = "alert err show";
-        alertBox.textContent = `Não foi possível instalar automaticamente (${err.message}). Se o token não tiver permissão 'Workflows', clique em "Baixar .yml" e envie manualmente para .github/workflows/build-ota.yml.`;
+        alertBox.textContent = `Não foi possível configurar automaticamente (${err.message}).`;
       }
     }
 
@@ -1337,12 +1337,12 @@ jobs:
       const alertBox = document.getElementById("authAlert");
       if (!token) {
         alertBox.className = "alert err show";
-        alertBox.textContent = "Informe seu GitHub Personal Access Token primeiro.";
+        alertBox.textContent = "Informe sua Chave de Acesso (Token) primeiro.";
         return;
       }
 
       alertBox.className = "alert warn show";
-      alertBox.textContent = "Verificando permissão no repositório...";
+      alertBox.textContent = "Verificando conexão com o servidor...";
 
       try {
         const resp = await fetch(`https://api.github.com/repos/${repo}`, {
@@ -1359,10 +1359,10 @@ jobs:
         const podeEscrever = info.permissions && info.permissions.push;
         if (podeEscrever) {
           alertBox.className = "alert ok show";
-          alertBox.textContent = `Conectado a ${info.full_name} com permissão de gravação!`;
+          alertBox.textContent = "Conectado ao servidor com permissão de publicação!";
         } else {
           alertBox.className = "alert warn show";
-          alertBox.textContent = `Conectado a ${info.full_name}, mas o token parece ser somente leitura.`;
+          alertBox.textContent = "Conectado ao servidor, mas a chave parece ser somente leitura.";
         }
         verificarWorkflowExiste();
       } catch (err) {
@@ -1469,7 +1469,7 @@ jobs:
     function calcularProgressoSteps(steps, elapsedMs) {
       if (!steps || !steps.length) {
         const est = Math.min(35, 25 + Math.floor(elapsedMs / 2500));
-        return { pct: est, label: "Aguardando compilador na nuvem...", detail: "Iniciando máquina de compilação no GitHub Actions" };
+        return { pct: est, label: "Aguardando compilador na nuvem...", detail: "Iniciando máquina de compilação na nuvem" };
       }
 
       const totalSteps = steps.length;
@@ -1498,8 +1498,8 @@ jobs:
       if (lower.includes("version.json") || lower.includes("md5")) {
         return {
           pct: 94,
-          label: "Gerando version.json e calculando MD5...",
-          detail: `Etapa ${activeStep.number} de ${totalSteps}: ${stepName}`
+          label: "Gerando manifesto e calculando MD5...",
+          detail: `Etapa ${activeStep.number} de ${totalSteps}: Finalizando publicação`
         };
       }
 
@@ -1514,8 +1514,8 @@ jobs:
       if (lower.includes("arduino-cli")) {
         return {
           pct: 36,
-          label: "Preparando arduino-cli...",
-          detail: `Etapa ${activeStep.number} de ${totalSteps}: ${stepName}`
+          label: "Preparando compilador...",
+          detail: `Etapa ${activeStep.number} de ${totalSteps}`
         };
       }
 
@@ -1544,18 +1544,17 @@ jobs:
           const data = await resp.json();
           const run = data.workflow_runs && data.workflow_runs[0];
           if (run) {
-            const link = `<a href="${run.html_url}" target="_blank" style="color:inherit;text-decoration:underline;">Ver log</a>`;
             if (run.status === "completed") {
               if (run.conclusion === "success") {
-                atualizarBarraProgresso(100, "Arquivo .bin compilado e publicado!", "version.json atualizado com sucesso", false, elapsed);
+                atualizarBarraProgresso(100, "Arquivo .bin compilado e publicado!", "Atualização disponível para os equipamentos", false, elapsed);
                 stepEl.className = "progress-item done";
-                stepEl.innerHTML = `<span>3. Compilação .ino &rarr; .bin concluída!</span> ${link}`;
+                stepEl.innerHTML = `<span>3. Compilação .ino &rarr; .bin concluída!</span>`;
                 return true;
               } else {
                 atualizarBarraProgresso(ultimoPct, "Erro na compilação do .bin", `Status: ${run.conclusion}`, true, elapsed);
                 stepEl.className = "progress-item error";
-                stepEl.innerHTML = `<span>3. Erro na compilação (${run.conclusion})</span> ${link}`;
-                throw new Error(`A compilação no GitHub Actions falhou (${run.conclusion}). Veja o log para detalhes.`);
+                stepEl.innerHTML = `<span>3. Erro na compilação (${run.conclusion})</span>`;
+                throw new Error(`A compilação na nuvem falhou (${run.conclusion}).`);
               }
             } else {
               let steps = [];
@@ -1579,15 +1578,15 @@ jobs:
               atualizarBarraProgresso(ultimoPct, prog.label, prog.detail, false, elapsed);
 
               stepEl.className = "progress-item active";
-              stepEl.innerHTML = `<span>3. ${prog.label}</span> ${link}`;
+              stepEl.innerHTML = `<span>3. ${prog.label}</span>`;
             }
           }
         } else {
-          atualizarBarraProgresso(ultimoPct, "Compilando .ino na nuvem...", "Aguardando resposta do GitHub Actions", false, elapsed);
+          atualizarBarraProgresso(ultimoPct, "Compilando .ino na nuvem...", "Aguardando resposta do compilador", false, elapsed);
         }
         await new Promise(r => setTimeout(r, 2500));
       }
-      throw new Error("Tempo limite aguardando GitHub Actions. Acompanhe diretamente na aba Actions do repositório.");
+      throw new Error("Tempo limite aguardando a compilação na nuvem.");
     }
 
     async function publicarFirmware() {
@@ -1612,12 +1611,12 @@ jobs:
       }
       if (!nomeArquivo) {
         publishAlert.className = "alert err show";
-        publishAlert.textContent = "Informe o nome do arquivo .bin no GitHub.";
+        publishAlert.textContent = "Informe o nome do arquivo .bin para publicação.";
         return;
       }
       if (!token) {
         publishAlert.className = "alert err show";
-        publishAlert.textContent = "Informe seu GitHub Personal Access Token no painel lateral para publicar.";
+        publishAlert.textContent = "Informe sua Chave de Acesso (Token) no painel lateral para publicar.";
         return;
       }
 
@@ -1640,9 +1639,9 @@ jobs:
         const commitMsg = document.getElementById("commitMsgInput").value.trim() || `OTA: Atualiza firmware SAG IoT para v${versao}`;
 
         if (modoArquivo === "ino") {
-          atualizarBarraProgresso(5, "Preparando configuração...", "Salvando ota-config.json no GitHub", false, Date.now() - inicioTotalMs);
-          setStep(step1, "active", "1. Salvando configuração de lançamento (ota-config.json)...");
-          setStep(step2, "", "2. Enviando SAG_IOT.ino para o GitHub");
+          atualizarBarraProgresso(5, "Preparando configuração...", "Salvando parâmetros de lançamento", false, Date.now() - inicioTotalMs);
+          setStep(step1, "active", "1. Salvando configuração de lançamento...");
+          setStep(step2, "", "2. Enviando SAG_IOT.ino para o servidor");
           setStep(step3, "", "3. Compilando .ino → .bin na nuvem");
 
           const otaConfig = {
@@ -1653,39 +1652,39 @@ jobs:
             fqbn: document.getElementById("fqbnSelect").value
           };
           await enviarArquivoGithub(repo, "firmware/ota-config.json", branch, token, utf8ToBase64(JSON.stringify(otaConfig, null, 2) + "\n"), `${commitMsg} (config)`);
-          setStep(step1, "done", "1. Configuração salva (ota-config.json)");
+          setStep(step1, "done", "1. Configuração salva");
 
-          atualizarBarraProgresso(14, "Enviando SAG_IOT.ino...", "Subindo código-fonte para o repositório", false, Date.now() - inicioTotalMs);
-          setStep(step2, "active", "2. Enviando SAG_IOT.ino para firmware/SAG_IOT.ino...");
+          atualizarBarraProgresso(14, "Enviando SAG_IOT.ino...", "Subindo código-fonte para o servidor", false, Date.now() - inicioTotalMs);
+          setStep(step2, "active", "2. Enviando SAG_IOT.ino para o servidor...");
           await enviarArquivoGithub(repo, "firmware/SAG_IOT.ino", branch, token, uint8ArrayToBase64(arquivoBytes), commitMsg);
           setStep(step2, "done", "2. SAG_IOT.ino enviado com sucesso");
 
-          atualizarBarraProgresso(24, "Iniciando compilação na nuvem...", "Acionando GitHub Actions", false, Date.now() - inicioTotalMs);
-          setStep(step3, "active", "3. Iniciando compilação no GitHub Actions...");
+          atualizarBarraProgresso(24, "Iniciando compilação na nuvem...", "Acionando compilador automático", false, Date.now() - inicioTotalMs);
+          setStep(step3, "active", "3. Iniciando compilação na nuvem...");
           await acompanharCompilacaoActions(repo, token, step3, inicioTotalMs);
 
           publishAlert.className = "alert ok show";
-          publishAlert.innerHTML = `Compilado e publicado com sucesso! A versão <b>v${versao}</b> (${nomeArquivo}) já está disponível no GitHub OTA.`;
+          publishAlert.innerHTML = `Compilado e publicado com sucesso! A versão <b>v${versao}</b> (${nomeArquivo}) já está disponível no servidor OTA.`;
         } else {
           atualizarBarraProgresso(20, "Validando .bin e MD5...", `MD5: ${arquivoMd5}`, false, Date.now() - inicioTotalMs);
           setStep(step1, "active", "1. Validando arquivo e hash MD5...");
-          setStep(step2, "", "2. Enviando arquivo .bin para o GitHub");
-          setStep(step3, "", "3. Atualizando version.json");
+          setStep(step2, "", "2. Enviando arquivo .bin para o servidor");
+          setStep(step3, "", "3. Atualizando manifesto OTA");
           setStep(step1, "done", `1. Arquivo validado (MD5: ${arquivoMd5})`);
 
-          atualizarBarraProgresso(50, `Enviando ${nomeArquivo}...`, `Subindo binário para ${repo}`, false, Date.now() - inicioTotalMs);
-          setStep(step2, "active", `2. Enviando ${nomeArquivo} para ${repo}...`);
+          atualizarBarraProgresso(50, `Enviando ${nomeArquivo}...`, "Subindo binário para o servidor", false, Date.now() - inicioTotalMs);
+          setStep(step2, "active", `2. Enviando ${nomeArquivo} para o servidor...`);
           await enviarArquivoGithub(repo, nomeArquivo, branch, token, uint8ArrayToBase64(arquivoBytes), `${commitMsg} (binário)`);
           setStep(step2, "done", `2. ${nomeArquivo} enviado com sucesso`);
 
-          atualizarBarraProgresso(85, `Atualizando ${manifestPath}...`, "Publicando manifesto OTA", false, Date.now() - inicioTotalMs);
-          setStep(step3, "active", `3. Atualizando ${manifestPath}...`);
+          atualizarBarraProgresso(85, "Atualizando manifesto OTA...", "Publicando atualização", false, Date.now() - inicioTotalMs);
+          setStep(step3, "active", "3. Atualizando manifesto OTA...");
           await enviarArquivoGithub(repo, manifestPath, branch, token, utf8ToBase64(JSON.stringify(manifesto, null, 2) + "\n"), commitMsg);
-          setStep(step3, "done", `3. ${manifestPath} atualizado para v${versao}`);
+          setStep(step3, "done", `3. Manifesto atualizado para v${versao}`);
           atualizarBarraProgresso(100, "Publicado com sucesso!", `${nomeArquivo} disponível para os SAGs`, false, Date.now() - inicioTotalMs);
 
           publishAlert.className = "alert ok show";
-          publishAlert.innerHTML = `Publicado com sucesso! A versão <b>v${versao}</b> já está disponível no GitHub OTA para os equipamentos SAG.`;
+          publishAlert.innerHTML = `Publicado com sucesso! A versão <b>v${versao}</b> já está disponível no servidor OTA para os equipamentos SAG.`;
         }
 
         await carregarManifestoAtual();
@@ -1705,7 +1704,7 @@ jobs:
         btn.disabled = false;
         document.getElementById("btnPublicarTexto").textContent = modoArquivo === "ino"
           ? "ENVIAR .INO, COMPILAR E PUBLICAR"
-          : "PUBLICAR .BIN NO GITHUB";
+          : "PUBLICAR .BIN NO SERVIDOR";
       }
     }
 
